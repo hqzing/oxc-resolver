@@ -1,0 +1,33 @@
+name: Verify upstream OpenHarmony SDK
+
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DEBUG: napi:*
+
+jobs:
+  build:
+    name: Build aarch64-unknown-linux-ohos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
+      - uses: ./.github/actions/pnpm
+      - run: rustup target add aarch64-unknown-linux-ohos
+      - run: rustup component add rust-src
+      - name: Setup OpenHarmony SDK
+        uses: openharmony-rs/setup-ohos-sdk@b312caf8a43bb836aa24c08f65f97e1f09a89cad # v1.0.1
+      - name: Build
+        run: pnpm build --target aarch64-unknown-linux-ohos --target aarch64-unknown-linux-ohos
+        shell: bash
+        env:
+          TARGET_CC: clang
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: bindings-aarch64-unknown-linux-ohos
+          path: napi/*.node
